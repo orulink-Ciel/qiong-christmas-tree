@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>琼 · 星光圣诞树</title>
+  <title>琼 · 穿越星空的圣诞树</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #020611;
+      background: #01040c;
       color: #f7efe2;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
       user-select: none;
@@ -80,6 +80,23 @@
       color: #fffaf0;
     }
 
+    .intro-caption {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: clamp(14px, 2vw, 18px);
+      letter-spacing: 0.18em;
+      color: rgba(255, 236, 198, 0.92);
+      text-shadow: 0 0 18px rgba(255, 210, 130, 0.6);
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      white-space: nowrap;
+    }
+
     .hud-bottom {
       position: fixed;
       bottom: 18px;
@@ -92,6 +109,7 @@
       z-index: 10;
       pointer-events: none;
       width: min(95vw, 650px);
+      transition: opacity 0.6s ease;
     }
     .palette {
       display: flex;
@@ -143,17 +161,19 @@
   <div class="hud-top">
     <div class="title-box">
       <h1>琼 · 星光圣诞树</h1>
-      <p>星轨星环 · 双螺旋流光 · 银河跃迁</p>
+      <p>穿越星海 · 银河坍缩 · 星宿凝字</p>
     </div>
     <div class="top-actions">
-      <button class="pill-btn" id="replayBtn">🎬 重播炫酷开场</button>
+      <button class="pill-btn" id="replayBtn">⏭ 跳过开场</button>
       <button class="pill-btn" id="fireworkBtn">🎆 超级烟花</button>
       <button class="pill-btn" id="galaxyBtn">🌌 跃迁银河</button>
       <button class="pill-btn" id="musicBtn">♪ 音乐盒: 关</button>
     </div>
   </div>
 
-  <div class="hud-bottom">
+  <div class="intro-caption" id="introCaption"></div>
+
+  <div class="hud-bottom" id="hudBottom">
     <div class="palette">
       <button class="swatch" data-color="gold"><span class="dot" style="background:#ffd98e;color:#ffd98e"></span>暖金星屑</button>
       <button class="swatch" data-color="silver"><span class="dot" style="background:#e6f0ff;color:#e6f0ff"></span>月银</button>
@@ -168,6 +188,9 @@
   <script>
     const canvas = document.getElementById("stage");
     const ctx = canvas.getContext("2d");
+    const introCaption = document.getElementById("introCaption");
+    const replayBtn = document.getElementById("replayBtn");
+    const hudBottom = document.getElementById("hudBottom");
 
     let W = 0, H = 0, DPR = 1;
     function resize() {
@@ -190,7 +213,7 @@
       aurora:  [110, 231, 216],
     };
 
-    // --- 1. Sample "琼" into 3D constellation starlight points + stroke links ---
+    // --- 1. Sample "琼" into 3D constellation starlight points ---
     function buildCharStarPoints(charText) {
       const off = document.createElement("canvas");
       const size = 220;
@@ -219,9 +242,9 @@
             const isHero = Math.random() < 0.2;
             pts.push({
               x, y, z,
-              sx0: (Math.random() - 0.5) * 420,
-              sy0: -520 - Math.random() * 260,
-              sz0: (Math.random() - 0.5) * 240,
+              sx0: (Math.random() - 0.5) * 650,
+              sy0: -560 - Math.random() * 360,
+              sz0: (Math.random() - 0.5) * 420,
               gx: x * 1.35 + (Math.random() - 0.5) * 110,
               gy: y * 0.72 - 35 + (Math.random() - 0.5) * 70,
               gz: (Math.random() - 0.5) * 140,
@@ -235,7 +258,6 @@
         }
       }
 
-      // Build subtle constellation edges between nearby hero stars
       const heroIndices = pts.map((p, idx) => p.hero ? idx : -1).filter(i => i >= 0);
       const links = [];
       for (let i = 0; i < heroIndices.length; i++) {
@@ -254,7 +276,24 @@
     const qiongStars = qiongData.pts;
     const qiongLinks = qiongData.links;
 
-    // --- 2. Build 3D Christmas Tree Particles + Double-Helix Light Ribbons ---
+    // --- 2. 3D Warp-Speed Starfield Tunnel (for Acts 1-2: 穿越星空) ---
+    const WARP_COUNT = 650;
+    const warpStars = Array.from({ length: WARP_COUNT }, () => {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 18 + Math.pow(Math.random(), 0.7) * 520;
+      const colRoll = Math.random();
+      const color = colRoll < 0.55 ? COLORS.silver : colRoll < 0.8 ? COLORS.gold : COLORS.aurora;
+      return {
+        x: Math.cos(ang) * rad,
+        y: Math.sin(ang) * rad,
+        z: Math.random() * 1600,
+        pz: 1600,
+        size: 0.9 + Math.random() * 1.8,
+        color,
+      };
+    });
+
+    // --- 3. 3D Christmas Tree Particles + Double-Helix Ribbons ---
     const TREE_COUNT = 2200;
     const treeParticles = [];
     const TREE_HEIGHT = 390;
@@ -285,17 +324,12 @@
       else if (roll > 0.83) col = COLORS.apricot;
       else if (roll > 0.76) col = COLORS.amber;
 
-      const r0 = 230 + Math.random() * 260;
-      const a0 = angle + (Math.random() - 0.5) * 1.5;
       treeParticles.push({
         tNorm: t,
         tx, ty, tz,
-        sx0: Math.cos(a0) * r0,
-        sy0: 200 + Math.random() * 70,
-        sz0: Math.sin(a0) * r0,
         gx, gy, gz,
-        x: Math.cos(a0) * r0, y: 200 + Math.random() * 70, z: Math.sin(a0) * r0,
-        px: Math.cos(a0) * r0, py: 200 + Math.random() * 70, pz: Math.sin(a0) * r0,
+        x: gx, y: gy, z: gz,
+        px: gx, py: gy, pz: gz,
         color: [...col],
         size: 1.0 + Math.random() * 1.9,
         phase: Math.random() * Math.PI * 2,
@@ -303,7 +337,6 @@
       });
     }
 
-    // Double-helix energy ribbons spiraling from bottom to top continuously
     const RIBBON_COUNT = 160;
     const ribbons = [];
     for (let strand = 0; strand < 2; strand++) {
@@ -316,7 +349,7 @@
       }
     }
 
-    // --- 3. Background Stars, Snow, Meteors, Fireworks, Shockwaves, Cursor Trails ---
+    // --- 4. Background Stars, Snow, Meteors, Fireworks, Shockwaves, Cursor Trails ---
     const bgStars = Array.from({ length: 220 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.74,
@@ -358,18 +391,18 @@
         maxR,
         color,
         life: 0,
-        maxLife: 1.15,
+        maxLife: 1.25,
       });
     }
 
-    function spawnFirework(wx = 0, wy = -252, wz = 0, paletteKey = null, count = 115) {
+    function spawnFirework(wx = 0, wy = -252, wz = 0, paletteKey = null, count = 120) {
       const keys = Object.keys(COLORS);
       const col = COLORS[paletteKey || keys[Math.floor(Math.random() * keys.length)]];
-      spawnShockwave(wx, wy, wz, 165, col);
+      spawnShockwave(wx, wy, wz, 185, col);
       for (let i = 0; i < count; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        const spd = 80 + Math.random() * 200;
+        const spd = 85 + Math.random() * 210;
         fireworks.push({
           x: wx, y: wy, z: wz,
           px: wx, py: wy, pz: wz,
@@ -378,7 +411,7 @@
           vz: Math.sin(phi) * Math.sin(theta) * spd,
           color: col,
           life: 0,
-          maxLife: 1.2 + Math.random() * 0.75,
+          maxLife: 1.25 + Math.random() * 0.8,
           size: 1.5 + Math.random() * 2.0,
         });
       }
@@ -387,16 +420,15 @@
     function sprinkleColor(key) {
       const col = COLORS[key] || COLORS.gold;
       for (let i = 0; i < treeParticles.length; i++) {
-        if (Math.random() < 0.25) {
-          treeParticles[i].color = [...col];
-        }
+        if (Math.random() < 0.25) treeParticles[i].color = [...col];
       }
       spawnFirework((Math.random() - 0.5) * 60, -245 + (Math.random() - 0.5) * 30, 0, key, 100);
     }
 
-    // --- 4. Camera, Intro & Interaction State ---
+    // --- 5. Camera & 13.5-Second 6-Act Epic Entrance Choreography ---
     let rotY = 0;
     let rotX = 0.08;
+    let camRoll = 0;
     let zoom = 1.0;
     let camYOffset = 0;
     let galaxyMix = 0;
@@ -404,8 +436,8 @@
 
     let introActive = true;
     let introElapsed = 0;
-    let sparkWaveDone = false;
-    let fw1Done = false, fw2Done = false, fw3Done = false, fw4Done = false;
+    let swBaseDone = false;
+    let fw1Done = false, fw2Done = false, fw3Done = false, fw4Done = false, fw5Done = false;
 
     function easeOutCubic(u) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3); }
     function easeInOutCubic(u) {
@@ -413,22 +445,45 @@
       return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
     }
 
+    function finishIntroNow() {
+      introActive = false;
+      camRoll = 0;
+      camYOffset = 0;
+      zoom = 1.0;
+      rotX = 0.08;
+      introCaption.style.opacity = "0";
+      hudBottom.style.opacity = "1";
+      replayBtn.textContent = "🎬 重播穿越开场";
+      for (const p of treeParticles) {
+        p.x = p.px = p.tx;
+        p.y = p.py = p.ty;
+        p.z = p.pz = p.tz;
+      }
+    }
+
     function startIntro() {
       introActive = true;
       introElapsed = 0;
-      sparkWaveDone = fw1Done = fw2Done = fw3Done = fw4Done = false;
+      swBaseDone = fw1Done = fw2Done = fw3Done = fw4Done = fw5Done = false;
       targetGalaxy = 0;
       galaxyMix = 0;
       galaxyBtn.classList.remove("active");
       galaxyBtn.textContent = "🌌 跃迁银河";
-      rotY = -1.1;
-      rotX = 0.16;
-      zoom = 0.9;
+      replayBtn.textContent = "⏭ 跳过开场";
+      hudBottom.style.opacity = "0.25";
+      rotY = -2.2;
+      rotX = 0.12;
+      camRoll = 0;
+      zoom = 0.35;
       camYOffset = 0;
+      for (const ws of warpStars) {
+        ws.z = Math.random() * 1600;
+        ws.pz = ws.z;
+      }
       for (const p of treeParticles) {
-        p.x = p.px = p.sx0;
-        p.y = p.py = p.sy0;
-        p.z = p.pz = p.sz0;
+        p.x = p.px = p.gx;
+        p.y = p.py = p.gy;
+        p.z = p.pz = p.gz;
       }
     }
 
@@ -448,20 +503,24 @@
       const y2 = (y + camYOffset) * cx - z1 * sx;
       const z2 = (y + camYOffset) * sx + z1 * cx;
 
+      // Apply camera bank/roll during space flight
+      const cr = Math.cos(camRoll), sr = Math.sin(camRoll);
+      const rx = x1 * cr - y2 * sr;
+      const ry = x1 * sr + y2 * cr;
+
       const fov = 720 * zoom * Math.min(W / 920, H / 740, 1.25);
       const dist = 620;
       const scale = fov / Math.max(85, dist + z2);
       return {
-        sx: W / 2 + x1 * scale,
-        sy: H * 0.53 + y2 * scale,
+        sx: W / 2 + rx * scale,
+        sy: H * 0.53 + ry * scale,
         scale,
         z: z2,
       };
     }
 
     canvas.addEventListener("pointerdown", (e) => {
-      introActive = false;
-      camYOffset = 0;
+      if (introActive) finishIntroNow();
       isDragging = true;
       pointerMoved = false;
       pointerDownTime = performance.now();
@@ -476,7 +535,6 @@
     window.addEventListener("pointermove", (e) => {
       pointerX = e.clientX;
       pointerY = e.clientY;
-      // Leave shimmering stardust cursor trail
       for (let i = 0; i < 2; i++) {
         cursorTrails.push({
           x: pointerX + (Math.random() - 0.5) * 8,
@@ -507,7 +565,6 @@
       clearTimeout(longPressTimer);
       const heldMs = performance.now() - pointerDownTime;
       if (isLongPress) {
-        // Release burst when letting go of gravity vortex!
         spawnShockwave(0, 0, 0, 220, COLORS.aurora);
       } else if (isDragging && !pointerMoved && heldMs < 260) {
         toggleGalaxy();
@@ -518,6 +575,7 @@
 
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
+      if (introActive) finishIntroNow();
       zoom = Math.max(0.6, Math.min(1.9, zoom - e.deltaY * 0.0008));
     }, { passive: false });
 
@@ -529,7 +587,10 @@
       spawnShockwave(0, -30, 0, 280, targetGalaxy ? COLORS.aurora : COLORS.gold);
     }
     galaxyBtn.onclick = toggleGalaxy;
-    document.getElementById("replayBtn").onclick = startIntro;
+    replayBtn.onclick = () => {
+      if (introActive) finishIntroNow();
+      else startIntro();
+    };
     document.getElementById("fireworkBtn").onclick = () => {
       spawnFirework(0, -252, 0, "gold", 130);
       setTimeout(() => spawnFirework(-95, -210, 35, "rose", 110), 200);
@@ -540,7 +601,7 @@
       btn.onclick = () => sprinkleColor(btn.dataset.color);
     });
 
-    // --- 5. Gentle Web Audio Music Box ---
+    // --- 6. Gentle Web Audio Music Box ---
     let audioCtx = null;
     let musicOn = false;
     let musicTimer = null;
@@ -593,22 +654,23 @@
       }
     };
 
-    // --- 6. Scenery Helpers ---
-    function drawBackground(time) {
+    // --- 7. Scenery Helpers ---
+    function drawBackground(time, sceneryFade) {
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#020611");
-      sky.addColorStop(0.55, "#071426");
-      sky.addColorStop(1, "#0d223b");
+      sky.addColorStop(0, "#01040c");
+      sky.addColorStop(0.55, "#061224");
+      sky.addColorStop(1, "#0c2038");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
       // Multi-band Aurora Curtain
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
+      const auroraBoost = 0.65 + 0.35 * sceneryFade;
       for (let b = 0; b < 3; b++) {
         const grad = ctx.createLinearGradient(0, H * 0.04, 0, H * 0.38);
         grad.addColorStop(0, "rgba(40, 175, 150, 0)");
-        grad.addColorStop(0.45, b === 0 ? "rgba(56, 210, 185, 0.085)" : b === 1 ? "rgba(116, 140, 250, 0.06)" : "rgba(244, 160, 200, 0.04)");
+        grad.addColorStop(0.45, b === 0 ? `rgba(56, 210, 185, ${(0.085 * auroraBoost).toFixed(3)})` : b === 1 ? `rgba(116, 140, 250, ${(0.06 * auroraBoost).toFixed(3)})` : `rgba(244, 160, 200, ${(0.04 * auroraBoost).toFixed(3)})`);
         grad.addColorStop(1, "rgba(40, 175, 150, 0)");
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -624,32 +686,37 @@
       ctx.restore();
 
       for (const s of bgStars) {
-        const a = 0.22 + 0.72 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
+        const a = (0.22 + 0.72 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase)));
         ctx.fillStyle = `rgba(232, 242, 255, ${a.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      const groundY = H * 0.76;
-      ctx.fillStyle = "#071323";
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      ctx.lineTo(0, groundY + 12);
-      ctx.quadraticCurveTo(W * 0.25, groundY - 18, W * 0.55, groundY + 4);
-      ctx.quadraticCurveTo(W * 0.82, groundY + 20, W, groundY - 8);
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fill();
+      if (sceneryFade > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = sceneryFade;
+        const groundY = H * 0.76;
+        ctx.fillStyle = "#071323";
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        ctx.lineTo(0, groundY + 12);
+        ctx.quadraticCurveTo(W * 0.25, groundY - 18, W * 0.55, groundY + 4);
+        ctx.quadraticCurveTo(W * 0.82, groundY + 20, W, groundY - 8);
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
 
-      const snowGrad = ctx.createLinearGradient(0, groundY, 0, H);
-      snowGrad.addColorStop(0, "rgba(18, 40, 66, 0.94)");
-      snowGrad.addColorStop(0.35, "rgba(10, 24, 42, 0.97)");
-      snowGrad.addColorStop(1, "#040c18");
-      ctx.fillStyle = snowGrad;
-      ctx.fillRect(0, groundY + 8, W, H - groundY);
+        const snowGrad = ctx.createLinearGradient(0, groundY, 0, H);
+        snowGrad.addColorStop(0, "rgba(18, 40, 66, 0.94)");
+        snowGrad.addColorStop(0.35, "rgba(10, 24, 42, 0.97)");
+        snowGrad.addColorStop(1, "#040c18");
+        ctx.fillStyle = snowGrad;
+        ctx.fillRect(0, groundY + 8, W, H - groundY);
 
-      drawDeerSilhouette(W * 0.16, groundY - 4, Math.min(W, H) * 0.00085);
+        drawDeerSilhouette(W * 0.16, groundY - 4, Math.min(W, H) * 0.00085);
+        ctx.restore();
+      }
     }
 
     function drawDeerSilhouette(dx, dy, s) {
@@ -696,7 +763,7 @@
       }
     }
 
-    // --- 7. Main Animation Loop ---
+    // --- 8. Main Animation Loop ---
     let lastTime = performance.now();
     let meteorCooldown = 1.8;
 
@@ -705,50 +772,135 @@
       lastTime = now;
       const time = now / 1000;
 
+      let warpSpeed = 0;
+      let warpFade = 0;
+      let sceneryFade = 1.0;
+      let treeCollapseU = 1.0; // 0 = wide galaxy, 1 = condensed tree
+      let treeRevealAlpha = 1.0;
+
       if (introActive) {
         introElapsed += dt;
-        if (introElapsed < 1.2) {
-          const u = easeInOutCubic(introElapsed / 1.2);
-          zoom = 0.90 + 0.16 * u;
-          rotX = 0.16 - 0.12 * u;
-          camYOffset = 0;
-        } else if (introElapsed < 2.8) {
-          const u = easeInOutCubic((introElapsed - 1.2) / 1.6);
-          zoom = 1.06 + 0.78 * u;
-          rotX = 0.04 - 0.46 * u;
-          camYOffset = 105 * u;
-        } else if (introElapsed < 5.1) {
-          const u = easeInOutCubic((introElapsed - 2.8) / 2.3);
-          zoom = 1.84 - 0.84 * u;
-          rotX = -0.42 + 0.50 * u;
-          camYOffset = 105 * (1 - u);
-        } else {
-          zoom = 1.0;
-          rotX = 0.08;
-          camYOffset = 0;
-          introActive = false;
-        }
 
-        if (introElapsed >= 0.15 && !sparkWaveDone) {
-          sparkWaveDone = true;
-          spawnShockwave(0, 190, 0, 260, COLORS.gold);
+        if (introElapsed < 3.0) {
+          // ACT 1: Hyper-speed Warp Tunnel through Deep Space
+          const u = introElapsed / 3.0;
+          warpSpeed = 1400 + 2200 * Math.sin(u * Math.PI);
+          warpFade = u < 0.2 ? u / 0.2 : 1.0;
+          sceneryFade = 0.0;
+          treeCollapseU = 0.0;
+          treeRevealAlpha = Math.max(0, (introElapsed - 1.8) / 1.2) * 0.45;
+          zoom = 0.35 + 0.35 * easeInOutCubic(u);
+          rotX = 0.12;
+          camRoll = Math.sin(introElapsed * 1.1) * 0.14;
+          rotY += dt * 0.4;
+          introCaption.textContent = "穿越浩瀚星海 · 驶向冬夜星辰";
+          introCaption.style.opacity = "1";
+        } else if (introElapsed < 5.2) {
+          // ACT 2: Emerge from Warp into Swirling Galactic Disk
+          const u = easeInOutCubic((introElapsed - 3.0) / 2.2);
+          warpSpeed = 1400 * (1 - u);
+          warpFade = 1 - u;
+          sceneryFade = u * 0.55;
+          treeCollapseU = 0.0;
+          treeRevealAlpha = 0.45 + 0.55 * u;
+          zoom = 0.70 + 0.30 * u;
+          rotX = 0.12 + 0.32 * u; // Look down slightly over galactic disk
+          camRoll = Math.sin(3.0 * 1.1) * 0.14 * (1 - u);
+          rotY += dt * (0.4 + 0.5 * u);
+          introCaption.textContent = "银河苏醒 · 万千星尘开始汇聚";
+          introCaption.style.opacity = "1";
+        } else if (introElapsed < 7.6) {
+          // ACT 3: Galaxy Collapses Upward into Swirling Tree Tornado
+          const u = easeInOutCubic((introElapsed - 5.2) / 2.4);
+          sceneryFade = 0.55 + 0.45 * u;
+          treeCollapseU = u;
+          zoom = 1.0 + 0.06 * u;
+          rotX = 0.44 - 0.40 * u;
+          camRoll = 0;
+          rotY += dt * (0.9 - 0.3 * u);
+          if (!swBaseDone && introElapsed >= 5.3) {
+            swBaseDone = true;
+            spawnShockwave(0, 190, 0, 280, COLORS.gold);
+          }
+          introCaption.textContent = "星光螺旋攀升 · 凝结成树";
+          introCaption.style.opacity = "1";
+        } else if (introElapsed < 9.8) {
+          // ACT 4: Dive Into Tree Core -> Look Up as "琼" Descends
+          const u = easeInOutCubic((introElapsed - 7.6) / 2.2);
+          zoom = 1.06 + 0.92 * u;
+          rotX = 0.04 - 0.54 * u;
+          camYOffset = 115 * u;
+          rotY += dt * 0.55;
+          introCaption.textContent = "穿入树心 · 仰望「琼」字星宿降临";
+          introCaption.style.opacity = "1";
+        } else if (introElapsed < 11.4) {
+          // ACT 5: Supernova & 5-Wave Fireworks at Crown
+          const u = (introElapsed - 9.8) / 1.6;
+          zoom = 1.98 - 0.18 * u;
+          rotX = -0.50 + 0.12 * u;
+          camYOffset = 115 * (1 - 0.25 * u);
+          rotY += dt * 0.45;
+          if (!fw1Done && introElapsed >= 9.85) { fw1Done = true; spawnFirework(0, -252, 0, "gold", 140); }
+          if (!fw2Done && introElapsed >= 10.15) { fw2Done = true; spawnFirework(-90, -220, 30, "rose", 115); }
+          if (!fw3Done && introElapsed >= 10.45) { fw3Done = true; spawnFirework(90, -220, -30, "aurora", 115); }
+          if (!fw4Done && introElapsed >= 10.75) { fw4Done = true; spawnFirework(0, -295, 0, "silver", 130); }
+          if (!fw5Done && introElapsed >= 11.05) { fw5Done = true; spawnFirework(0, -240, 0, "apricot", 120); }
+          introCaption.textContent = "星辰为冠 · 愿所有美好如期而至";
+          introCaption.style.opacity = "1";
+        } else if (introElapsed < 13.5) {
+          // ACT 6: Grand Pull-Back to Full Snow Night Scene
+          const u = easeInOutCubic((introElapsed - 11.4) / 2.1);
+          zoom = 1.80 - 0.80 * u;
+          rotX = -0.38 + 0.46 * u;
+          camYOffset = 86.25 * (1 - u);
+          rotY += dt * 0.30;
+          introCaption.style.opacity = String(Math.max(0, 1 - u * 1.4));
+          hudBottom.style.opacity = String(0.25 + 0.75 * u);
+        } else {
+          finishIntroNow();
         }
-        if (introElapsed >= 2.25 && !fw1Done) { fw1Done = true; spawnFirework(0, -252, 0, "gold", 130); }
-        if (introElapsed >= 2.60 && !fw2Done) { fw2Done = true; spawnFirework(-80, -225, 25, "rose", 105); }
-        if (introElapsed >= 2.95 && !fw3Done) { fw3Done = true; spawnFirework(80, -225, -25, "aurora", 105); }
-        if (introElapsed >= 3.30 && !fw4Done) { fw4Done = true; spawnFirework(0, -290, 0, "silver", 115); }
-        rotY += dt * 0.68;
       } else {
-        if (!isDragging) {
-          rotY += dt * 0.25;
-        }
+        if (!isDragging) rotY += dt * 0.25;
       }
+
       galaxyMix += (targetGalaxy - galaxyMix) * Math.min(1, dt * 4.5);
 
-      drawBackground(time);
+      drawBackground(time, sceneryFade);
 
-      // Ground expanding golden energy ripples beneath the tree
-      if (galaxyMix < 0.7) {
+      // Render Warp-Speed Starfield Tunnel (Acts 1 & 2)
+      if (warpFade > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const ws of warpStars) {
+          ws.pz = ws.z;
+          ws.z -= warpSpeed * dt;
+          if (ws.z <= 12) {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 24 + Math.pow(Math.random(), 0.7) * 520;
+            ws.x = Math.cos(ang) * rad;
+            ws.y = Math.sin(ang) * rad;
+            ws.z = 1600;
+            ws.pz = 1600;
+          }
+          const fovW = 680 * Math.min(W / 920, H / 740, 1.25);
+          const sx = W / 2 + (ws.x / ws.z) * fovW;
+          const sy = H / 2 + (ws.y / ws.z) * fovW;
+          const psx = W / 2 + (ws.x / ws.pz) * fovW;
+          const psy = H / 2 + (ws.y / ws.pz) * fovW;
+          const depthA = Math.min(1, (1 - ws.z / 1600) * 1.3) * warpFade;
+          const [cr, cg, cb] = ws.color;
+          ctx.strokeStyle = `rgba(${cr},${cg},${cb},${depthA.toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.8, ws.size * (1 - ws.z / 1800) * 1.8);
+          ctx.beginPath();
+          ctx.moveTo(psx, psy);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Ground expanding golden ripples beneath tree
+      if (sceneryFade > 0.3 && galaxyMix < 0.7 && (!introActive || introElapsed > 5.5)) {
         const baseProj = project(0, 195, 0);
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
@@ -756,7 +908,7 @@
           const rp = ((time * 0.45 + k / 3) % 1);
           const rx = (28 + rp * 185) * baseProj.scale;
           const ry = rx * 0.26;
-          const ra = (1 - rp) * 0.22 * (1 - galaxyMix);
+          const ra = (1 - rp) * 0.22 * (1 - galaxyMix) * sceneryFade;
           ctx.strokeStyle = `rgba(255, 215, 138, ${ra.toFixed(3)})`;
           ctx.lineWidth = 1.3;
           ctx.beginPath();
@@ -793,64 +945,61 @@
       const renderList = [];
       const groundScreenY = H * 0.77;
 
-      // Tree particles + motion trails
-      for (const p of treeParticles) {
-        p.px = p.x; p.py = p.y; p.pz = p.z;
-        const breath = 1 + 0.015 * Math.sin(time * 1.4 + p.phase);
-        let bx = (p.tx * (1 - galaxyMix) + p.gx * galaxyMix) * breath;
-        let by = (p.ty * (1 - galaxyMix) + p.gy * galaxyMix);
-        let bz = (p.tz * (1 - galaxyMix) + p.gz * galaxyMix) * breath;
-        let introAlpha = 1.0;
+      // Tree / Galaxy particles
+      if (treeRevealAlpha > 0.01) {
+        for (const p of treeParticles) {
+          p.px = p.x; p.py = p.y; p.pz = p.z;
+          const breath = 1 + 0.015 * Math.sin(time * 1.4 + p.phase);
 
-        if (introActive) {
-          const delay = (1 - p.tNorm) * 0.85;
-          const localU = easeOutCubic((introElapsed - delay) / 1.35);
-          const swirl = (1 - localU) * 2.8;
-          const cs = Math.cos(swirl), sn = Math.sin(swirl);
-          const sx = p.sx0 * cs - p.sz0 * sn;
-          const sz = p.sx0 * sn + p.sz0 * cs;
-          bx = sx * (1 - localU) + bx * localU;
-          by = p.sy0 * (1 - localU) + by * localU;
-          bz = sz * (1 - localU) + bz * localU;
-          introAlpha = Math.min(1, localU * 1.4);
-          p.x = bx; p.y = by; p.z = bz;
-        } else {
-          if (isLongPress) {
-            const proj0 = project(p.x, p.y, p.z);
-            const dx = pointerX - proj0.sx;
-            const dy = pointerY - proj0.sy;
-            const d = Math.hypot(dx, dy);
-            if (d < 230 && d > 2) {
-              // Swirl around cursor like a gravity vortex!
-              const pull = (1 - d / 230) * 85 * dt;
-              p.x += (dx / d) * pull - (dy / d) * pull * 0.75;
-              p.y += (dy / d) * pull + (dx / d) * pull * 0.75;
+          if (introActive) {
+            // Blend from galactic spiral (treeCollapseU=0) into staggered swirling tree (treeCollapseU=1)
+            const delay = (1 - p.tNorm) * 0.35;
+            const localCollapse = easeOutCubic((treeCollapseU - delay) / 0.65);
+            const swirl = (1 - localCollapse) * (treeCollapseU > 0.01 ? 2.4 : 0);
+            const cs = Math.cos(swirl), sn = Math.sin(swirl);
+            const gxS = p.gx * cs - p.gz * sn;
+            const gzS = p.gx * sn + p.gz * cs;
+            p.x = gxS * (1 - localCollapse) + p.tx * breath * localCollapse;
+            p.y = p.gy * (1 - localCollapse) + p.ty * localCollapse;
+            p.z = gzS * (1 - localCollapse) + p.tz * breath * localCollapse;
+          } else {
+            const bx = (p.tx * (1 - galaxyMix) + p.gx * galaxyMix) * breath;
+            const by = (p.ty * (1 - galaxyMix) + p.gy * galaxyMix);
+            const bz = (p.tz * (1 - galaxyMix) + p.gz * galaxyMix) * breath;
+            if (isLongPress) {
+              const proj0 = project(p.x, p.y, p.z);
+              const dx = pointerX - proj0.sx;
+              const dy = pointerY - proj0.sy;
+              const d = Math.hypot(dx, dy);
+              if (d < 230 && d > 2) {
+                const pull = (1 - d / 230) * 85 * dt;
+                p.x += (dx / d) * pull - (dy / d) * pull * 0.75;
+                p.y += (dy / d) * pull + (dx / d) * pull * 0.75;
+              }
             }
+            p.x += (bx - p.x) * Math.min(1, dt * 6);
+            p.y += (by - p.y) * Math.min(1, dt * 6);
+            p.z += (bz - p.z) * Math.min(1, dt * 6);
           }
-          p.x += (bx - p.x) * Math.min(1, dt * 6);
-          p.y += (by - p.y) * Math.min(1, dt * 6);
-          p.z += (bz - p.z) * Math.min(1, dt * 6);
-        }
 
-        const pr = project(p.x, p.y, p.z);
-        const pOld = project(p.px, p.py, p.pz);
-        const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * p.twinkle + p.phase));
-        if (introAlpha > 0.02) {
+          const pr = project(p.x, p.y, p.z);
+          const pOld = project(p.px, p.py, p.pz);
+          const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * p.twinkle + p.phase));
           renderList.push({
             sx: pr.sx, sy: pr.sy,
             psx: pOld.sx, psy: pOld.sy,
             z: pr.z,
             r: Math.max(0.6, p.size * pr.scale),
             color: p.color,
-            alpha: tw * 0.92 * introAlpha,
+            alpha: tw * 0.92 * treeRevealAlpha,
             flare: p.size > 2.5 && tw > 0.85,
-            reflect: true,
+            reflect: sceneryFade > 0.4,
           });
         }
       }
 
       // Double-Helix Light Ribbons climbing up the tree
-      const ribbonGate = introActive ? easeOutCubic((introElapsed - 0.6) / 1.4) : (1 - galaxyMix);
+      const ribbonGate = introActive ? easeOutCubic((introElapsed - 6.0) / 1.8) : (1 - galaxyMix);
       if (ribbonGate > 0.03) {
         for (const rb of ribbons) {
           const t = (rb.offset + time * 0.22) % 1;
@@ -874,8 +1023,8 @@
         }
       }
 
-      // "琼" Starlight Topper + Constellation Links
-      const qiongU = introActive ? easeOutCubic((introElapsed - 1.1) / 1.35) : 1.0;
+      // "琼" Starlight Topper (descends in Act 4: 7.8s..9.6s)
+      const qiongU = introActive ? easeOutCubic((introElapsed - 7.8) / 1.8) : 1.0;
       const qScreenPts = [];
       for (let i = 0; i < qiongStars.length; i++) {
         const q = qiongStars[i];
@@ -896,10 +1045,14 @@
         const y2 = (qy + camYOffset) * cx - z1 * sx;
         const z2 = (qy + camYOffset) * sx + z1 * cx;
 
+        const cr = Math.cos(camRoll), sr = Math.sin(camRoll);
+        const rx = x1 * cr - y2 * sr;
+        const ry = x1 * sr + y2 * cr;
+
         const fov = 720 * zoom * Math.min(W / 920, H / 740, 1.25);
         const scale = fov / Math.max(85, 620 + z2);
-        const sx2 = W / 2 + x1 * scale;
-        const sy2 = H * 0.53 + y2 * scale;
+        const sx2 = W / 2 + rx * scale;
+        const sy2 = H * 0.53 + ry * scale;
         qScreenPts.push({ sx: sx2, sy: sy2 });
 
         if (qiongU > 0.01) {
@@ -917,7 +1070,7 @@
         }
       }
 
-      // Fireworks with curved comet tails
+      // Fireworks
       for (let i = fireworks.length - 1; i >= 0; i--) {
         const f = fireworks[i];
         f.life += dt;
@@ -949,7 +1102,6 @@
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
-      // Soft golden halo + dual tilted astrolabe starlight rings around "琼"
       const crownProj = project(0, -252, 0);
       if (qiongU > 0.05) {
         const haloR = 82 * crownProj.scale;
@@ -962,18 +1114,16 @@
         ctx.arc(crownProj.sx, crownProj.sy, haloR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Dual spinning orbital rings around "琼"
         for (let ring = 0; ring < 2; ring++) {
           const rx = (56 + ring * 14) * crownProj.scale * qiongU;
           const ry = rx * (0.28 + ring * 0.08);
-          const tilt = (ring === 0 ? 0.35 : -0.42) + Math.sin(time * 0.6 + ring) * 0.12;
+          const tilt = (ring === 0 ? 0.35 : -0.42) + Math.sin(time * 0.6 + ring) * 0.12 + camRoll;
           ctx.strokeStyle = `rgba(255, 232, 180, ${(0.22 * qiongU).toFixed(3)})`;
           ctx.lineWidth = 1.0;
           ctx.beginPath();
           ctx.ellipse(crownProj.sx, crownProj.sy, rx, ry, tilt, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Orbiting bright star bead on each ring
           const beadAng = time * (ring === 0 ? 2.1 : -1.6) + ring * 2.0;
           const bx = Math.cos(beadAng) * rx;
           const by = Math.sin(beadAng) * ry;
@@ -983,7 +1133,6 @@
           drawStarGlow(bsx, bsy, 2.3 * crownProj.scale, COLORS.gold, 0.95 * qiongU, true);
         }
 
-        // Constellation filaments linking "琼" hero stars
         if (qiongU > 0.4) {
           ctx.strokeStyle = `rgba(255, 230, 175, ${(0.18 * qiongU).toFixed(3)})`;
           ctx.lineWidth = 0.7;
@@ -997,10 +1146,9 @@
         }
       }
 
-      // Draw all particles + motion trails + snow reflection
       for (const item of renderList) {
         const trailLen = Math.hypot(item.sx - item.psx, item.sy - item.psy);
-        if (trailLen > 1.8 && trailLen < 120) {
+        if (trailLen > 1.8 && trailLen < 140) {
           const [cr, cg, cb] = item.color;
           ctx.strokeStyle = `rgba(${cr},${cg},${cb},${(item.alpha * 0.48).toFixed(3)})`;
           ctx.lineWidth = Math.max(0.7, item.r * 0.95);
@@ -1014,15 +1162,12 @@
           const distFromGround = groundScreenY - item.sy;
           if (distFromGround < 215) {
             const ry = groundScreenY + distFromGround * 0.34;
-            const ra = item.alpha * (1 - galaxyMix * 2) * 0.15 * (1 - distFromGround / 215);
-            if (ra > 0.01) {
-              drawStarGlow(item.sx, ry, item.r * 1.15, item.color, ra, false);
-            }
+            const ra = item.alpha * (1 - galaxyMix * 2) * 0.15 * (1 - distFromGround / 215) * sceneryFade;
+            if (ra > 0.01) drawStarGlow(item.sx, ry, item.r * 1.15, item.color, ra, false);
           }
         }
       }
 
-      // Expanding 3D Shockwaves
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
         sw.life += dt;
@@ -1038,7 +1183,6 @@
         ctx.stroke();
       }
 
-      // Cursor Stardust Trails & Gravity Vortex Ring
       for (let i = cursorTrails.length - 1; i >= 0; i--) {
         const ct = cursorTrails[i];
         ct.life += dt;
@@ -1058,14 +1202,13 @@
 
       ctx.restore();
 
-      // Falling snow
       for (const fl of snowflakes) {
         fl.y += fl.vy * dt;
         fl.x += (fl.vx + Math.sin(time * 0.9 + fl.sway) * 14) * dt;
         if (fl.y > H + 10) { fl.y = -10; fl.x = Math.random() * W; }
         if (fl.x < -10) fl.x = W + 10;
         if (fl.x > W + 10) fl.x = -10;
-        ctx.fillStyle = `rgba(235, 244, 255, ${fl.alpha})`;
+        ctx.fillStyle = `rgba(235, 244, 255, ${(fl.alpha * sceneryFade).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
         ctx.fill();
