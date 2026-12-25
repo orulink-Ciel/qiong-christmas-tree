@@ -451,7 +451,6 @@
         clearTimeout(longPressTimer);
       }
       rotY += dx * 0.0065;
-      qiongYaw += dx * 0.0065;
       rotX = Math.max(-0.48, Math.min(0.68, rotX + dy * 0.0045));
       lastPX = e.clientX;
       lastPY = e.clientY;
@@ -1029,10 +1028,10 @@
           qz = q.sz0 * (1 - qiongU) + qz * qiongU;
         }
 
-        const cy = Math.cos(qiongYaw), sy = Math.sin(qiongYaw);
-        const cx = Math.cos(rotX * 0.45), sx = Math.sin(rotX * 0.45);
-        const x1 = qx * cy - qz * sy;
-        const z1 = qx * sy + qz * cy;
+        // Keep "琼" strictly facing straight forward at all times (never rotates with tree or drag)
+        const x1 = qx;
+        const z1 = qz;
+        const cx = Math.cos(rotX * 0.25), sx = Math.sin(rotX * 0.25);
         const y2 = (qy + camYOffset) * cx - (z1 + camZOffset * 0.5) * sx;
         const z2 = (qy + camYOffset) * sx + (z1 + camZOffset * 0.5) * cx;
 
